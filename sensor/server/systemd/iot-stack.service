@@ -1,0 +1,16 @@
+[Unit]
+Description=IoT Podman Compose stack
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/iot
+ExecStart=/usr/bin/python3 /opt/iot/deploy.py --start
+ExecStop=/usr/bin/python3 /opt/iot/deploy.py --stop
+TimeoutStartSec=180
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

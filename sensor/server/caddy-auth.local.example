@@ -1,0 +1,13 @@
+# Install as /etc/fail2ban/jail.d/iot-caddy-auth.local
+# Blocks abusive auth failures across API and gateway, not arbitrary 404s.
+[iot-caddy-auth]
+enabled = true
+filter = iot-caddy-auth
+backend = polling
+logpath = /var/log/caddy/iot-access.json
+port = 80,443
+maxretry = 30
+findtime = 60
+bantime = 900
+ignoreip = 127.0.0.1/8 ::1
+banaction = nftables-multiport

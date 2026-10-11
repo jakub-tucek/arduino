@@ -1,0 +1,12 @@
+[Unit]
+Description=Consistent SQLite and Grafana backups
+After=iot-stack.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/iot/backup.py
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+MemoryMax=128M
+CPUQuota=20%

@@ -1,0 +1,32 @@
+global:
+  resolve_timeout: 5m
+route:
+  receiver: ntfy
+  group_by: [alertname, sensor_id, device_id, job]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 6h
+  routes:
+    - receiver: ntfy
+      matchers:
+        - 'alertname=~"InsideTemperatureHigh|InsideTemperatureLow|InsideSensorStale"'
+      repeat_interval: 1h
+receivers:
+  - name: ntfy
+    webhook_configs:
+      - url_file: /run/secrets/ntfy-url
+        send_resolved: true
+        # Optional token configuration inserted by deploy.py, never a token value.
+        # NTFY_AUTH_CONFIG
+inhibit_rules:
+  - source_matchers: ['alertname="InsideSensorStale"']
+    target_matchers: ['alertname=~"InsideTemperatureHigh|InsideTemperatureLow"']
+    equal: [sensor_id]
+  # Absent-all-sensors has no device_id label, unlike an individually stale row.
+  - source_matchers: ['alertname="InsideSensorStale"', 'device_id=""']
+    target_matchers: ['alertname=~"InsideTemperatureHigh|InsideTemperatureLow"']
+    equal: [sensor_id]
+  - source_matchers: ['alertname="BackendDown"', 'job="sensors"']
+    target_matchers: ['alertname=~"InsideSensorStale|InsideTemperatureHigh|InsideTemperatureLow|SQLiteLarge"']
+  - source_matchers: ['alertname="BackendDown"', 'job="host"']
+    target_matchers: ['alertname=~"HostCollectorFailed|RootFilesystemMetricsMissing|RootDiskFull|HostMemoryLow"']

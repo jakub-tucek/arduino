@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home sensors</title>
+  <style>
+    :root { color-scheme: light dark; --bg:#f6f3ec; --ink:#1f2428; --muted:#6c736f; --line:#ded8cb; --accent:#2f6f62; --soft:#e4eee9; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; font:16px/1.55 system-ui,sans-serif; color:var(--ink); background:var(--bg); }
+    main { width:min(920px,calc(100% - 32px)); margin:auto; padding:56px 0 40px; }
+    .eyebrow { color:var(--accent); font-size:.82rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+    h1 { margin:0; font:clamp(3rem,10vw,6.5rem)/.95 Georgia,serif; letter-spacing:-.055em; }
+    .summary, footer { color:var(--muted); }
+    .panel { margin-top:28px; border:1px solid var(--line); border-radius:28px; overflow:hidden; }
+    .links { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .card { padding:26px; color:inherit; text-decoration:none; border-right:1px solid var(--line); }
+    .card:last-child { border:0; }
+    .card:hover { background:var(--soft); }
+    .card span { color:var(--accent); font-size:.8rem; text-transform:uppercase; letter-spacing:.1em; }
+    h2 { margin:24px 0 8px; font-size:1.25rem; }
+    .card p { color:var(--muted); }
+    code { color:var(--accent); overflow-wrap:anywhere; }
+    .notes { padding:24px 26px; border-top:1px solid var(--line); }
+    footer { margin-top:18px; font-size:.9rem; }
+    @media(prefers-color-scheme:dark) { :root { --bg:#171a18; --ink:#eee9dd; --muted:#aaa69b; --line:#3a3d37; --accent:#91c7af; --soft:#24342d; } }
+    @media(max-width:760px) { .links { grid-template-columns:1fr; } .card { border-right:0; border-bottom:1px solid var(--line); } main { padding-top:32px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="eyebrow">__IOT_HOST__</p>
+    <h1>Home sensors</h1>
+    <p class="summary">Temperature charts, system metrics, and notifications — one monitoring stack.</p>
+    <section class="panel" aria-label="Service links">
+      <div class="links">
+        <a class="card" href="/grafana/"><span>dashboard</span><h2>Grafana</h2><p>Chalupa temperatures, groups, and sensor history.</p><code>/grafana/</code></a>
+        <a class="card" href="/prometheus/"><span>metrics</span><h2>Prometheus</h2><p>Queries, scrape targets, and alert rules.</p><code>/prometheus/</code></a>
+        <a class="card" href="/alertmanager/"><span>notifications</span><h2>Alertmanager</h2><p>Active alerts and temporary silences; notifications go to ntfy.</p><code>/alertmanager/</code></a>
+      </div>
+      <div class="notes">Devices POST readings to <code>/api/readings</code> with a bearer key. Grafana has its own login; metrics and alert administration require browser basic auth.</div>
+    </section>
+    <footer>Static landing page. For live health, check <a href="/prometheus/targets">scrape targets</a> or the authenticated API. No device key is embedded in this page.</footer>
+  </main>
+</body>
+</html>

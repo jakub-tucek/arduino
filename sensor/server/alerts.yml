@@ -1,0 +1,96 @@
+groups:
+  - name: iot
+    rules:
+      - record: iot:inside_temperature:fresh
+        expr: >-
+          sensor_temperature_celsius{sensor_id="chalupa-router-box-inside-temp1"}
+          and on(device_id,sensor_id) (time() - sensor_last_received_seconds < 120)
+      # Preserve firing hysteresis across a data gap; stale alerts mute delivery.
+      - record: iot:inside_temperature:last_known
+        expr: iot:inside_temperature:fresh or on(device_id,sensor_id) iot:inside_temperature:last_known
+      - alert: InsideTemperatureHigh
+        expr: >-
+          (iot:inside_temperature:fresh >= 35)
+          or (iot:inside_temperature:last_known > 33
+              and on(device_id,sensor_id)
+              ALERTS{alertname="InsideTemperatureHigh",alertstate="firing"})
+        for: 1m
+        keep_firing_for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: Inside sensor temperature too high
+          description: 'Inside temperature is {{ $value | printf "%.1f" }} C. High threshold 35 C; recovery at 33 C.'
+      - alert: InsideTemperatureLow
+        expr: >-
+          (iot:inside_temperature:fresh <= -10)
+          or (iot:inside_temperature:last_known < -8
+              and on(device_id,sensor_id)
+              ALERTS{alertname="InsideTemperatureLow",alertstate="firing"})
+        for: 1m
+        keep_firing_for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: Inside sensor temperature too low
+          description: 'Inside temperature is {{ $value | printf "%.1f" }} C. Low threshold -10 C; recovery at -8 C.'
+      - alert: InsideSensorStale
+        expr: >-
+          (time() - sensor_last_received_seconds{sensor_id="chalupa-router-box-inside-temp1"} >= 120)
+          or absent(sensor_last_received_seconds{sensor_id="chalupa-router-box-inside-temp1"})
+        labels:
+          severity: warning
+        annotations:
+          summary: Inside sensor readings are stale or missing
+          description: No recent inside-sensor reading. Check the device and Wi-Fi; do not infer temperature recovery from missing data.
+      - alert: BackendDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Backend unavailable: {{ $labels.job }}'
+          description: 'Prometheus cannot scrape {{ $labels.instance }} for two minutes.'
+      - alert: HostCollectorFailed
+        expr: node_scrape_collector_success == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Host metric collector failed: {{ $labels.collector }}'
+          description: Check exporter permissions and configured read-only mounts.
+      - alert: RootFilesystemMetricsMissing
+        expr: absent(node_filesystem_size_bytes{mountpoint="/"})
+        for: 3m
+        labels:
+          severity: warning
+          job: host
+        annotations:
+          summary: Root filesystem capacity metrics missing
+          description: The root disk alert cannot evaluate; inspect the exporter before relying on storage monitoring.
+      - alert: SQLiteLarge
+        expr: iot_sqlite_size_bytes >= 512 * 1024 * 1024
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: SQLite history is growing large
+          description: SQLite database and journals exceed 512 MiB. Review retention and backups; no data is deleted automatically.
+      - alert: RootDiskFull
+        expr: >-
+          (1 - node_filesystem_avail_bytes{mountpoint="/",fstype!="rootfs"}
+             / node_filesystem_size_bytes{mountpoint="/",fstype!="rootfs"}) >= 0.80
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: Root filesystem at least 80 percent full
+          description: Review database, metrics, logs, and backup storage before the disk fills.
+      - alert: HostMemoryLow
+        expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Host available memory below 10 percent
+          description: Review container limits and workload. This host has no swap.

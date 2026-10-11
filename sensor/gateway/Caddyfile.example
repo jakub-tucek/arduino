@@ -1,44 +1,75 @@
-# Example only. Do not commit the real Caddyfile with public domain,
-# credentials, local ports, or private paths filled in.
-#
-# Copy to the server as /etc/caddy/Caddyfile and replace:
-# - iot.example.com with the public IoT hostname
-# - localhost ports with the real local service ports
-# - basicauth hash with a real value from: caddy hash-password
-
+# Public example only: never commit real domains or password hashes.
 {
 	email admin@example.com
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 15s
+			idle 2m
+		}
+	}
 }
 
 iot.example.com {
-	# Dedicated API path for devices and ingestion clients.
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		>X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+	}
+	log {
+		output file /var/log/caddy/iot-access.json {
+			roll_size 10MiB
+			roll_keep 5
+			roll_keep_for 168h
+		}
+		format filter {
+			wrap json
+			fields {
+				request>headers>Authorization delete
+				request>headers>Cookie delete
+				resp_headers>Set-Cookie delete
+				request>uri delete
+			}
+		}
+	}
 	@api path /api /api/*
 	handle @api {
-		reverse_proxy 127.0.0.1:8095
+		request_body {
+			max_size 4096
+		}
+		reverse_proxy 127.0.0.1:8095 {
+			header_up X-IoT-Client-IP {remote_host}
+		}
 	}
 
-	# Monitoring UIs are exposed under the same hostname and protected by auth.
-	# Set Grafana root_url to https://<host>/grafana/; serve_from_sub_path=false.
+	# Internal metrics must not bypass Grafana's own login via this public route.
+	handle /grafana/metrics {
+		respond "not found" 404
+	}
+	# Grafana has its own login, no second basic-auth prompt.
 	redir /grafana /grafana/ 308
 	handle_path /grafana/* {
-		basicauth {
-			admin <caddy-hashed-password>
+		reverse_proxy 127.0.0.1:3000 {
+			header_up -Authorization
 		}
-		reverse_proxy 127.0.0.1:3000
 	}
 
-	# Prometheus external-url includes /prometheus/; route-prefix=/.
-	redir /prometheus /prometheus/ 308
-	handle_path /prometheus/* {
-		basicauth {
-			admin <caddy-hashed-password>
-		}
-		reverse_proxy 127.0.0.1:9090
-	}
-
-	# Public landing page with links to API/Grafana/Prometheus.
+	# Homepage, Prometheus, and Alertmanager share browser basic auth.
 	handle {
-		root * /var/www/iot
-		file_server
+		basicauth {
+			admin <caddy-hashed-password>
+		}
+		redir /alertmanager /alertmanager/ 308
+		handle_path /alertmanager/* {
+			reverse_proxy 127.0.0.1:9093
+		}
+		redir /prometheus /prometheus/ 308
+		handle_path /prometheus/* {
+			reverse_proxy 127.0.0.1:9090
+		}
+		handle {
+			root * /var/www/iot
+			file_server
+		}
 	}
 }

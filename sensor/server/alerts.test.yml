@@ -1,0 +1,116 @@
+rule_files:
+  - alerts.yml
+evaluation_interval: 30s
+tests:
+  - name: high threshold and recovery margin
+    interval: 1m
+    input_series:
+      - series: 'sensor_temperature_celsius{device_id="test",sensor_id="chalupa-router-box-inside-temp1"}'
+        values: '35 35 34 33 33 33'
+      - series: 'sensor_last_received_seconds{device_id="test",sensor_id="chalupa-router-box-inside-temp1"}'
+        values: '0+60x5'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: InsideTemperatureHigh
+        exp_alerts:
+          - exp_labels: {device_id: test, sensor_id: chalupa-router-box-inside-temp1, severity: warning}
+            exp_annotations:
+              summary: Inside sensor temperature too high
+              description: 'Inside temperature is 35.0 C. High threshold 35 C; recovery at 33 C.'
+      - eval_time: 2m
+        alertname: InsideTemperatureHigh
+        exp_alerts:
+          - exp_labels: {device_id: test, sensor_id: chalupa-router-box-inside-temp1, severity: warning}
+            exp_annotations:
+              summary: Inside sensor temperature too high
+              description: 'Inside temperature is 34.0 C. High threshold 35 C; recovery at 33 C.'
+      - eval_time: 5m
+        alertname: InsideTemperatureHigh
+        exp_alerts: []
+  - name: low threshold and recovery margin
+    interval: 1m
+    input_series:
+      - series: 'sensor_temperature_celsius{device_id="test",sensor_id="chalupa-router-box-inside-temp1"}'
+        values: '-10 -10 -9 -8 -8 -8'
+      - series: 'sensor_last_received_seconds{device_id="test",sensor_id="chalupa-router-box-inside-temp1"}'
+        values: '0+60x5'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: InsideTemperatureLow
+        exp_alerts:
+          - exp_labels: {device_id: test, sensor_id: chalupa-router-box-inside-temp1, severity: warning}
+            exp_annotations:
+              summary: Inside sensor temperature too low
+              description: 'Inside temperature is -10.0 C. Low threshold -10 C; recovery at -8 C.'
+      - eval_time: 2m
+        alertname: InsideTemperatureLow
+        exp_alerts:
+          - exp_labels: {device_id: test, sensor_id: chalupa-router-box-inside-temp1, severity: warning}
+            exp_annotations:
+              summary: Inside sensor temperature too low
+              description: 'Inside temperature is -9.0 C. Low threshold -10 C; recovery at -8 C.'
+      - eval_time: 5m
+        alertname: InsideTemperatureLow
+        exp_alerts: []
+  - name: stale reading does not trigger a temperature threshold
+    interval: 1m
+    input_series:
+      - series: 'sensor_temperature_celsius{device_id="test",sensor_id="chalupa-router-box-inside-temp1"}'
+        values: '50+0x4'
+      - series: 'sensor_last_received_seconds{device_id="test",sensor_id="chalupa-router-box-inside-temp1"}'
+        values: '-200+0x4'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: InsideTemperatureHigh
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: InsideSensorStale
+        exp_alerts:
+          - exp_labels: {device_id: test, sensor_id: chalupa-router-box-inside-temp1, severity: warning}
+            exp_annotations:
+              summary: Inside sensor readings are stale or missing
+              description: No recent inside-sensor reading. Check the device and Wi-Fi; do not infer temperature recovery from missing data.
+  - name: data gap preserves firing state and hysteresis until fresh recovery
+    interval: 1m
+    input_series:
+      - series: 'sensor_temperature_celsius{device_id="test",sensor_id="chalupa-router-box-inside-temp1"}'
+        values: '35 35 35 35 35 35 34 33 33 33'
+      - series: 'sensor_last_received_seconds{device_id="test",sensor_id="chalupa-router-box-inside-temp1"}'
+        values: '0 60 60 60 60 60 360 420 480 540'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: InsideTemperatureHigh
+        exp_alerts:
+          - exp_labels: {device_id: test, sensor_id: chalupa-router-box-inside-temp1, severity: warning}
+            exp_annotations:
+              summary: Inside sensor temperature too high
+              description: 'Inside temperature is 35.0 C. High threshold 35 C; recovery at 33 C.'
+      - eval_time: 6m
+        alertname: InsideTemperatureHigh
+        exp_alerts:
+          - exp_labels: {device_id: test, sensor_id: chalupa-router-box-inside-temp1, severity: warning}
+            exp_annotations:
+              summary: Inside sensor temperature too high
+              description: 'Inside temperature is 34.0 C. High threshold 35 C; recovery at 33 C.'
+      - eval_time: 9m
+        alertname: InsideTemperatureHigh
+        exp_alerts: []
+    promql_expr_test:
+      - expr: iot:inside_temperature:fresh
+        eval_time: 5m
+        exp_samples: []
+  - name: root disk threshold
+    interval: 1m
+    input_series:
+      - series: 'node_filesystem_size_bytes{instance="node",mountpoint="/",fstype="ext4"}'
+        values: '1000+0x6'
+      - series: 'node_filesystem_avail_bytes{instance="node",mountpoint="/",fstype="ext4"}'
+        values: '200+0x6'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: RootDiskFull
+        exp_alerts:
+          - exp_labels: {instance: node, mountpoint: /, fstype: ext4, severity: critical}
+            exp_annotations:
+              summary: Root filesystem at least 80 percent full
+              description: Review database, metrics, logs, and backup storage before the disk fills.

@@ -3,3 +3,7 @@
 !.env.example
 __pycache__/
 *.sqlite*
+private/
+alertmanager.yml
+notifications.env
+gateway-auth.hash

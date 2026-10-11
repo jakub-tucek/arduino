@@ -1,0 +1,17 @@
+[Unit]
+Description=Check IoT upstream stable releases
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/root/iot/notifications.env
+ExecStart=/usr/bin/python3 /opt/iot/check-updates.py
+StateDirectory=iot-monitor
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/iot-monitor
+MemoryMax=128M
+CPUQuota=20%

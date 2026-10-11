@@ -149,10 +149,14 @@ HTTPS trusts Let's Encrypt ISRG Root X1 by default. For another issuer, set
 
 ## Tailscale
 
-For this system, set `API_ENDPOINT` in `.env` to the external gateway's public
-HTTPS URL. The external server forwards to the NAS
-through Tailscale; the ESP32 needs only normal Wi-Fi internet access.
-See the [system layout](../README.md), [gateway](../gateway/), and [NAS](../nas/).
+For this system, set `API_ENDPOINT` in the selected private `.env` profile to the
+public server's HTTPS `/api/readings` URL and set `API_KEY`. The firmware sends
+`Authorization: Bearer …` and trusts Let's Encrypt by default; configure
+`API_ROOT_CA_FILE` for another certificate issuer.
+Caddy forwards locally to the ingestion API on the same server. There is no NAS
+hop; the ESP32 needs only normal Wi-Fi internet access.
+See [system layout](../README.md), [server setup](../server/), and
+[API contract](../server/API.md). Tailscale is for administration, not sensor uploads.
 The LAN gateway options below are reference setups for other deployments.
 
 ESP32 Arduino has no official Tailscale client. Use a Raspberry Pi, NAS, or

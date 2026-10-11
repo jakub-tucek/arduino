@@ -1,0 +1,5 @@
+# Install as /etc/fail2ban/filter.d/iot-caddy-auth.conf
+[Definition]
+failregex = ^.*"request":\{"remote_ip":"<HOST>".*"status":401(?:,|\}).*$
+ignoreregex =
+datepattern = "ts":{EPOCH}
