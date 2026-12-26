@@ -18,6 +18,7 @@ import yaml
 SOURCE = Path(__file__).resolve().parent
 TARGET = Path('/opt/iot')
 OPS = Path('/root/iot')
+TELEGRAM = Path('/etc/jt-notify')
 COMPOSE = '/opt/podman-compose/bin/podman-compose'
 FILES = ['app.py', 'healthcheck.py', 'Containerfile', '.dockerignore', 'compose.yml', 'prometheus.yml',
          'alerts.yml', 'alertmanager.yml.example', 'deploy.py', 'backup.py',
@@ -80,7 +81,11 @@ def render_secrets():
     secret(TARGET / 'private/ntfy-url', endpoint)
     secret(TARGET / 'private/ntfy-token', settings.get('NTFY_TOKEN', ''))
     secret(TARGET / 'private/grafana-metrics-password', config['GRAFANA_METRICS_PASSWORD'])
+    secret(TARGET / 'private/telegram-token', (TELEGRAM / 'token').read_text().strip())
+    telegram = json.loads((TELEGRAM / 'config.json').read_text())
     am = (TARGET / 'alertmanager.yml.example').read_text()
+    am = am.replace('TELEGRAM_CHAT_ID', str(telegram['chat_id']))
+    am = am.replace('TELEGRAM_THREAD_ID', str(telegram['topics']['alerts']))
     if settings.get('NTFY_TOKEN'):
         am = am.replace('        # NTFY_AUTH_CONFIG', '        http_config:\n          authorization:\n            type: Bearer\n            credentials_file: /run/secrets/ntfy-token')
     (TARGET / 'alertmanager.yml').write_text(am)

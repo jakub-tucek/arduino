@@ -7,7 +7,7 @@ ESP32 → Caddy → API → SQLite
                  ↓ metrics
      Prometheus ← Grafana / host exporter
           ↓ alert rules
-     Alertmanager → ntfy (native webhook template, no bridge)
+     Alertmanager → Telegram and ntfy (native, no bridge)
 ```
 
 Grafana queries Prometheus for dashboards. Only backups and release checks use
@@ -103,7 +103,8 @@ presented as recovery or as a newly measured temperature.
 There is no obsolete combined-volume 4-GiB rule: root-capacity and SQLite alerts
 replace the directory-walking monitor. No raw history is deleted automatically.
 
-ntfy receives the webhook via its `?template=alertmanager` support, producing readable
+Telegram uses the bot token and topic IDs in root-only `/etc/jt-notify/`, which
+`deploy.py` requires. ntfy receives the webhook via its `?template=alertmanager` support, producing readable
 notifications without a custom relay. Generated `alertmanager.yml` contains secret
 file paths, not topic URLs or tokens. Secret files live in root-only `private/`,
 readable in the permitted container via bind mounts. Configure token auth if your

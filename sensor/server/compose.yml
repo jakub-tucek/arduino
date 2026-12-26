@@ -96,6 +96,7 @@ services:
       - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
       - ./private/ntfy-url:/run/secrets/ntfy-url:ro
       - ./private/ntfy-token:/run/secrets/ntfy-token:ro
+      - ./private/telegram-token:/run/secrets/telegram-token:ro
       - alerts:/alertmanager
     healthcheck:
       test: [CMD-SHELL, "wget -qO- http://127.0.0.1:9093/-/ready >/dev/null"]
